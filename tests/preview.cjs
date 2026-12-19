@@ -14,13 +14,29 @@ fs.mkdirSync("work",{recursive:true});
     p.on('request',r=>{if(r.method()==='POST')console.log('POST',r.url())});
     const select=t=>p.getByRole("button",{name:t,exact:true});
     const shot=async n=>{await p.waitForTimeout(250);await p.screenshot({path:"work/"+n+".png",fullPage:true})};
-    await p.goto(process.env.TEST_URL||'http://127.0.0.1:4317/',{waitUntil:"networkidle",timeout:45000});
+    // Exercise the exact offline distribution without external HTTP access.
+    if(!process.env.TEST_URL && fs.existsSync("standalone/index.html")){
+      await p.route("**/*",async route=>{
+        const url=new URL(route.request().url());
+        if(url.origin!=="https://appassets.androidplatform.net")return route.abort();
+        const name=url.pathname==="/"?"index.html":url.pathname.slice(1);
+        if(!/^[a-z0-9_.-]+$/i.test(name))return route.abort();
+        return route.fulfill({path:path.resolve("standalone",name)});
+      });
+    }
+    const address=process.env.TEST_URL||(fs.existsSync("standalone/index.html")?"https://appassets.androidplatform.net/":"http://127.0.0.1:4317/");
+    await p.goto(address,{waitUntil:"networkidle",timeout:45000});
     await shot("desktop");
     await p.setViewportSize({width:390,height:844});
     await shot('mobile');
     await p.setViewportSize({width:1280,height:800});
     await shot('laptop');
     await select("全屏预览").click();await shot("full");await p.keyboard.press("Escape");
+    await select("局部涂抹").click();
+    await p.locator("canvas").click({position:{x:95,y:100}});
+    await select("生成修缮效果图").click();
+    await p.locator(".compareRange").waitFor();
+    await select("重置").click();
     await select("现场拍照").click();await select("拍照").click();
     await p.locator(".chosen").waitFor();console.log("camera OK");
     await p.locator('input[type=file]').first().setInputFiles(path.resolve("public/before.webp"));

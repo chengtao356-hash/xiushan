@@ -45,3 +45,18 @@ npm run build:offline
 - `tests/restoration.mjs` 用合成裂纹测试修补效果，并验证手动模式下遮罩外的像素保持不变。
 - `tests/preview.cjs` 是可选的浏览器集成测试。启动 4317 端口的应用后，在带有 Chrome、Playwright 和 sharp 的环境运行 `node tests/preview.cjs`。测试采用模拟摄像头，不会调用真实相机。
 - 示例图片由内置图像生成工具制作，提示词见 [示例说明](assets/prompts.md)。示例效果不代表本机模型在所有场景中的还原能力。
+
+## 安卓离线版
+
+安卓 10 及以上版本，需可正常运行现代网页的 Android 系统 WebView。应用内置前端、模型与示例，不申请网络权限。拍摄时打开系统相机，已有照片从系统文件选择器读入。可将模拟图保存到相册的 Xiujian 目录，或通过系统分享面板发送。
+
+在 macOS 或 Linux 上准备 JDK 17、Android SDK Platform 35、Build Tools 35.0.0、openssl 和 zip。设置 `JAVA_HOME`、`ANDROID_HOME` 后运行：
+
+```sh
+npm ci
+bash android/build.sh
+```
+
+在其他 SDK 目录结构下可单独指定 `ANDROID_JAR` 与 `BUILD_TOOLS`。构建脚本生成 `android/build/Xiujian.apk` 并验证签名。首次构建时创建本机专用签名文件，请妥善保管未纳入版本控制的 `.signing/` 目录。相同应用的升级包需用同一密钥签名，不要向仓库上传密钥或密码。
+
+`npm run build:offline` 之后，浏览器集成测试默认直接加载离线资源。使用 `TEST_URL` 可指定测试服务器。测试不代替 Android 真机的相机、相册和分享验证。
